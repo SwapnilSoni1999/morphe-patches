@@ -42,6 +42,10 @@ before opening Reddit. This signs you out and removes local settings. Clearing
 cache alone does not reset the profile. A phone reboot is optional troubleshooting
 if the app still behaves unexpectedly; it is not required to initialize the profile.
 
+An **ACCOUNT WARNING** in the same description tells users never to log in to a
+banned account again on this device and to always create a fresh account for this
+setup. A fresh account does not guarantee avoiding another ban.
+
 The patch creates a random profile in app-private, non-backed-up storage before
 startup reporting. Identifiers and profile selections persist across requests,
 processes, restarts and updates. A full uninstall or clearing app data generates
