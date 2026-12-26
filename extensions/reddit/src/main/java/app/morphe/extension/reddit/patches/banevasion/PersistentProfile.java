@@ -29,6 +29,7 @@ public final class PersistentProfile {
     private static File directory;
     @Nullable
     private static Properties values;
+    private static Properties deviceValues;
 
     private PersistentProfile() {
     }
@@ -54,6 +55,7 @@ public final class PersistentProfile {
                 }
                 validate(loaded);
                 // Publish only after durable creation/validation has succeeded.
+                deviceValues = DeviceCatalog.read(loaded);
                 values = loaded;
                 directory = canonical;
             }
@@ -66,6 +68,13 @@ public final class PersistentProfile {
         requireInitialized();
         String value = values.getProperty(key);
         if (value == null) throw new IllegalStateException("Missing synthetic profile value: " + key);
+        return value;
+    }
+
+    public static synchronized String device(String key) {
+        requireInitialized();
+        String value = deviceValues.getProperty(key);
+        if (value == null) throw new IllegalStateException("Missing device profile field: " + key);
         return value;
     }
 
@@ -137,7 +146,7 @@ public final class PersistentProfile {
     private static Properties generate() {
         SecureRandom random = new SecureRandom();
         Properties p = new Properties();
-        p.setProperty("version", "1");
+        p.setProperty("version", "2");
         p.setProperty("install_id", UUID.randomUUID().toString());
         p.setProperty("incognito_id", UUID.randomUUID().toString());
         p.setProperty("ad_id", UUID.randomUUID().toString());
@@ -145,13 +154,13 @@ public final class PersistentProfile {
         random.nextBytes(android);
         p.setProperty("android_id", HashUtils.toHex(android));
         p.setProperty("gsf_id", Long.toString(1L + (random.nextLong() & 0x3fffffffffffffffL)));
-        p.setProperty("profile", Integer.toString(random.nextInt(3)));
+        DeviceCatalog.populate(p, random);
         p.setProperty("locale", Integer.toString(random.nextInt(3)));
-        p.setProperty("disk_bytes", Long.toString((random.nextBoolean() ? 110L : 230L) * 1024 * 1024 * 1024));
         p.setProperty("font_scale", new String[]{"1.0", "1.15", "1.3"}[random.nextInt(3)]);
         p.setProperty("accessibility", Boolean.toString(random.nextInt(8) == 0));
         final long now = System.currentTimeMillis();
-        final long install = now - (7L + random.nextInt(60)) * 86400000L;
+        final long install = now - 1 - ((random.nextLong() & Long.MAX_VALUE) % Math.max(1L,
+                Math.min(66L * 86400000L, now - Long.parseLong(p.getProperty("device.build_time")))));
         p.setProperty("install_time", Long.toString(install));
         p.setProperty("af_uid", install + "-" + (random.nextLong() & Long.MAX_VALUE));
         p.setProperty("crash_id", UUID.randomUUID().toString().replace("-", ""));
@@ -175,7 +184,7 @@ public final class PersistentProfile {
         validate(p);
         File pending = new File(dir, "profile.pending");
         try (FileOutputStream output = new FileOutputStream(pending)) {
-            p.store(output, "Synthetic reporting profile v1 - no hardware-derived identifiers");
+            p.store(output, "Synthetic reporting profile - no hardware-derived identifiers");
             output.getFD().sync();
         }
         Files.move(pending.toPath(), new File(dir, "profile.properties").toPath(),
@@ -184,16 +193,20 @@ public final class PersistentProfile {
 
     private static void validate(Properties p) throws IOException {
         try {
-            if (!"1".equals(p.getProperty("version"))) throw new IllegalArgumentException("Unsupported version");
+            String version = p.getProperty("version");
+            if (!"1".equals(version) && !"2".equals(version)) throw new IllegalArgumentException("Unsupported version");
             for (String key : new String[]{"install_id", "incognito_id", "ad_id"})
                 match(p, key, "[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}");
             match(p, "android_id", "[0-9a-f]{16}");
             match(p, "crash_id", "[0-9a-f]{32}");
             match(p, "af_uid", "[0-9]+-[0-9]+");
             range(p, "gsf_id", 1, Long.MAX_VALUE);
-            range(p, "profile", 0, 2);
+            if ("1".equals(version)) range(p, "profile", 0, 2);
+            else DeviceCatalog.read(p);
             range(p, "locale", 0, 2);
-            range(p, "disk_bytes", 110L * 1024 * 1024 * 1024, 230L * 1024 * 1024 * 1024);
+            if ("1".equals(version))
+                range(p, "disk_bytes", 110L * 1024 * 1024 * 1024, 230L * 1024 * 1024 * 1024);
+            else range(p, "disk_bytes", 1L << 30, 2048L << 30);
             match(p, "font_scale", "1\\.(0|15|3)");
             match(p, "accessibility", "true|false");
             range(p, "install_time", 1, Long.MAX_VALUE);

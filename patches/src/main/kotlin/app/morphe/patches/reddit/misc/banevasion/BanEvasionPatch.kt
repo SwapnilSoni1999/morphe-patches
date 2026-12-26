@@ -20,7 +20,7 @@ val banEvasionPatch = patch(
         "Clearing cache alone does not reset the profile. Reboot your phone only if the app still behaves unexpectedly.\n\n" +
         "ACCOUNT WARNING: Never log in to a banned account again on this device. " +
         "Always create a fresh account for this setup. A fresh account does not guarantee avoiding another ban.\n\n" +
-        "Uses a persistent synthetic device and reporting profile for Reddit 2026.49.0. " +
+        "Uses persistent synthetic reporting with hardware specs from 50+ GSMArena phone models for Reddit 2026.49.0. " +
         "Uninstalling or clearing app data creates a fresh profile; restarts and updates keep it.",
     default = false
 ) {

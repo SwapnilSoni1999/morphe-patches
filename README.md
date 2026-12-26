@@ -46,6 +46,13 @@ An **ACCOUNT WARNING** in the same description tells users never to log in to a
 banned account again on this device and to always create a fresh account for this
 setup. A fresh account does not guarantee avoiding another ban.
 
+New profiles select from **60 GSMArena-sourced Android phone models across 8 brands**.
+The shared [scraper and catalogue](tools/reddit-device-catalog/README.md) are included
+for repeatable updates. Only retail hardware specifications come from GSMArena;
+firmware identities and other unavailable fields remain explicitly synthetic.
+The app uses embedded data and does not scrape GSMArena at runtime. Existing saved
+profiles keep their previous device values; a data reset is needed to select anew.
+
 The patch creates a random profile in app-private, non-backed-up storage before
 startup reporting. Identifiers and profile selections persist across requests,
 processes, restarts and updates. A full uninstall or clearing app data generates

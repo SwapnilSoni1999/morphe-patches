@@ -148,7 +148,7 @@ public class ReportingProfileTest {
         assertEquals(Float.toString(Fingerprint.DENSITY), Fingerprint.header("x-reddit-dpr", "9.9"));
         assertEquals(Fingerprint.MANUFACTURER + ";" + Fingerprint.MODEL,
                 Fingerprint.header("Device-Name", "Original;Hardware"));
-        assertEquals("Reddit/Version 2026.49.0/Build 2649041/Android 14",
+        assertEquals("Reddit/Version 2026.49.0/Build 2649041/Android " + Fingerprint.RELEASE,
                 Fingerprint.header("User-Agent", "Reddit/Version 2026.49.0/Build 2649041/Android 99"));
         for (String header : new String[]{"Authorization", "x-reddit-loid", "x-reddit-session",
                 "X-Attestation-Device-Token", "X-Attestation-Token", "X-Signature", "RequestTimestamp",
