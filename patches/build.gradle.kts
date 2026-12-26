@@ -43,6 +43,7 @@ val patchListGeneratorClasspath = configurations.create("patchListGeneratorClass
 val jamApk = providers.gradleProperty("jamApk")
 val jamOutput = providers.gradleProperty("jamOutput")
 val crossfadeApks = providers.gradleProperty("crossfadeApks")
+val redditBanEvasionApk = providers.gradleProperty("redditBanEvasionApk")
 
 // Resolve local composite build projects (smali, patcher) to jars for compilation,
 // same as the runtime classpath. Otherwise, both the classes directory and the jar
@@ -131,6 +132,12 @@ tasks {
         crossfadeApks.orNull?.let {
             systemProperty("crossfadeApks", it)
             // Patching a full YouTube Music APK does not fit in the default test heap.
+            maxHeapSize = "4g"
+        }
+        redditBanEvasionApk.orNull?.let {
+            val apk = rootProject.file(it)
+            systemProperty("redditBanEvasionApk", apk.absolutePath)
+            inputs.file(apk).withPathSensitivity(PathSensitivity.NONE)
             maxHeapSize = "4g"
         }
         // The Android-boundary tests load release bytecode in isolated class loaders.

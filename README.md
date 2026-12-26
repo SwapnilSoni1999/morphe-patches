@@ -31,6 +31,52 @@ Morphe Patches
 Morphe Patches are based off the prior work of [ReVanced](https://github.com/ReVanced).
 All modifications made by Morphe, along with their dates, can be found in the Git history.
 
+## Reddit synthetic profile patch
+
+This fork adds the opt-in **Ban evasion** patch for **Reddit 2026.49.0**
+(`com.reddit.frontpage`, Android 10+). Select it explicitly when patching.
+
+The patch description in Morphe displays a **SETUP WARNING**: for a fresh start,
+clear Reddit's app data/storage and cache after installing the patched APK,
+before opening Reddit. This signs you out and removes local settings. Clearing
+cache alone does not reset the profile. A phone reboot is optional troubleshooting
+if the app still behaves unexpectedly; it is not required to initialize the profile.
+
+The patch creates a random profile in app-private, non-backed-up storage before
+startup reporting. Identifiers and profile selections persist across requests,
+processes, restarts and updates. A full uninstall or clearing app data generates
+a fresh profile; shared attributes such as the chosen phone model can repeat.
+The storage format is compatible with the earlier standalone synthetic-profile
+build, provided Android preserves the app data and the APK signing identity.
+
+Coverage includes Android/installation/advertising IDs, separate saved incognito
+aliases, Reddit headers, hardware and EventKit reports, and bundled AppsFlyer,
+Firebase Analytics, Crashlytics and local reCAPTCHA attribute collectors. Existing
+telemetry queues are isolated so pre-patch reports are not replayed. Consent and
+unavailable advertising-ID values keep their original meaning. The patch does
+not modify authentication, signatures, challenges, server-issued tokens, or
+Android capability checks. It cannot establish or guarantee server-side ban
+avoidance; IP addresses, account history and external Google Play services are
+outside this local reporting patch.
+
+The patch source is in
+[`patches/src/main/kotlin/app/morphe/patches/reddit/misc/banevasion`](patches/src/main/kotlin/app/morphe/patches/reddit/misc/banevasion),
+with its helper in
+[`extensions/reddit/src/main/java/app/morphe/extension/reddit/patches/banevasion`](extensions/reddit/src/main/java/app/morphe/extension/reddit/patches/banevasion).
+Build through the repository's normal `:patches:buildAndroid` task. Focused checks:
+
+```sh
+./gradlew :extensions:reddit:testReleaseUnitTest --tests '*banevasion.*'
+ANDROID_HOME=/path/to/android-sdk ./gradlew :patches:test \
+  --tests '*BanEvasionApkTest' -PredditBanEvasionApk=/path/to/original-reddit-2026.49.0.apk
+```
+
+The APK test validates fingerprint uniqueness and runs Android SDK dexdump/D8 on
+every output DEX file. It needs an original target APK, supplied locally and never
+committed. Patcher 2.9.0's cross-DEX hierarchy check is excluded from this test
+because it rejects optional classes already missing from the stock APK.
+Packaging and static checks do not replace a device launch test.
+
 &nbsp;
 ## 🩹 Patches list
 
